@@ -2,47 +2,38 @@
 
 
 
-| Part | Topic | Folder | Owner |
-|---|---|---|---|
-| 1 | Single-carrier modulation over AWGN: BPSK, QPSK, 8PSK, 16QAM, BFSK (BER, constellations, PSD) | `part1/` | Ahmed Hassan |
-| 2 | BPSK, QPSK and 16QAM over a Rayleigh flat-fading channel | `part2/` | *(name)* |
-| 3 | OFDM (256-point IFFT, coding, interleaver, two fading channels) | `part3/` | *(name)* |
+| Part | Topic | Owner |
+|---|---|---|
+| 1 | Single-carrier modulation over AWGN: BPSK, QPSK, 8PSK, 16QAM, BFSK (BER, constellations, PSD) | Ahmed Hassan |
+| 2 | BPSK, QPSK and 16QAM over a Rayleigh flat-fading channel | Amin Mohammed |
+| 3 | OFDM (256-point IFFT, coding, interleaver, two fading channels) | *(name)* |
 
 
 ---
 
-## 1. Folder layout
-
-| Path | Contents |
-|---|---|
-| `common/` | Shared modem library: `mapper.m`, `demapper.m`, `genNoise.m`, `bitsPerSymbol.m`, and the test `test_modem.m` |
-| `part1/` | Part 1 scripts and plotting functions: `main_part1.m`, `simBER.m`, `theoryBER.m`, `plotBER.m`, `plotQPSKcompare.m`, `plotConstellation.m`, `plotPSD.m`, `centerAxes.m` |
-| `part2/` | Part 2 code (Rayleigh flat fading) |
-| `part3/` | Part 3 code (OFDM) |
-
-## 3. Quick start
+## 1. Quick start
 
 ```matlab
-% 1) Clone the repository and open MATLAB in the repo folder
+% 1) Clone the repository and open MATLAB in the repo folder (all files live in one folder)
 % 2) Check that the modem library works:
-cd common
 test_modem                      % every line must print: loopback OK = 1
 
 % 3) Run all of Part 1:
-cd ../part1
 main_part1                      % makes the figures and saves them as PNG files
+
+% 4) Run all of Part 2:
+main_part2                      % BER over Rayleigh fading, saved as PNG files
 ```
 
-`main_part1.m` starts with `addpath('../common')`, so it must be run from inside `part1/`.
-Any script you write in `part2/` or `part3/` should start with the same line.
+All files are in one folder, so no `addpath` is needed. Keep any new script in the same folder as the modem files.
 
 The BER simulations take the longest. For a quick test, lower the number of bits (last argument of `plotBER`, for example `2e5`).
 
 ---
 
-## 4. The modem library (`common/`)
+## 2. The modem library
 
-### 4.1 Supported modulations
+### 2.1 Supported modulations
 
 | `modType` | Bits per symbol | Eb returned by `mapper` | Mapping |
 |---|---|---|---|
@@ -52,7 +43,7 @@ The BER simulations take the longest. For a quick test, lower the number of bits
 | `'16QAM'` | 4 | 2.5 | (b0 b1) sets I and (b2 b3) sets Q, levels -3, -1, +1, +3 (Gray: 00, 01, 11, 10) |
 | `'BFSK'` | 1 | 1 | Signal-space coordinates: bit 0 → `1`, bit 1 → `1j`. The two axes are φ1 and φ2, **not** I and Q |
 
-### 4.2 `mapper`
+### 2.2 `mapper`
 
 ```matlab
 [s, Eb] = mapper(bits, modType)
@@ -65,7 +56,7 @@ The BER simulations take the longest. For a quick test, lower the number of bits
 | `s` | Row vector of complex symbols |
 | `Eb` | Average energy per bit of the constellation (see the table) |
 
-### 4.3 `demapper`
+### 2.3 `demapper`
 
 ```matlab
 bits = demapper(r, modType)
@@ -75,7 +66,7 @@ Minimum-distance hard decisions. `r` is the received symbol vector, **already co
 and on the same scale as the output of `mapper`. BPSK uses only the real part of `r`.
 The output is a row vector of 0/1.
 
-### 4.4 `genNoise`
+### 2.4 `genNoise`
 
 ```matlab
 n = genNoise(sz, No)
@@ -84,17 +75,17 @@ n = genNoise(sz, No)
 Complex white Gaussian noise with variance `No/2` on **each** of the real and imaginary parts.
 `sz` is the output size, for example `size(s)` or `[1 N]`.
 
-### 4.5 `bitsPerSymbol`
+### 2.5 `bitsPerSymbol`
 
 ```matlab
 kb = bitsPerSymbol(modType)
 ```
 
-Returns 1, 2, 3 or 4 (see the table in 4.1).
+Returns 1, 2, 3 or 4 (see the table in 2.1).
 
 ---
 
-## 5. Conventions (please follow them)
+## 3. Conventions (please follow them)
 
 Most "my curve is wrong" problems come from one of these.
 
@@ -104,12 +95,11 @@ Most "my curve is wrong" problems come from one of these.
 4. **Give `demapper` channel-compensated symbols** (for example `y ./ h` for a flat fading channel).
 5. **`Eb` is the energy per bit at the mapper input.** If your system adds a repetition code or a cyclic prefix, convert to energy per *information* bit yourself before you set `No`.
 
-## 6. Usage examples
+## 4. Usage examples
 
 ### Part 2 pattern: Rayleigh flat fading
 
 ```matlab
-addpath('../common');
 N = 1e6;   EbNo_dB = 0:2:30;   mod = 'QPSK';
 
 bits = randi([0 1], 1, N);
@@ -135,7 +125,7 @@ rxBits = demapper(Xeq, '16QAM');    % Xeq = compensated symbols after the FFT
 
 ---
 
-## 7. Part 1 functions (`part1/`)
+## 5. Part 1 functions
 
 | Function | What it does |
 |---|---|
@@ -171,31 +161,59 @@ To get the constellation and PSD of another scheme, change the variable `chosen`
 
 ---
 
-## 8. Testing
+## 5b. Part 2 functions (Rayleigh flat fading)
 
-`common/test_modem.m` sends random bits through `mapper` and then `demapper` with **no noise** and checks:
+Model: `y = h.*s + n`, with `h = hr + j*hi`, `hr, hi ~ N(0, 1/2)` (so `|h|` is Rayleigh and `E|h|^2 = 1`),
+a new `h` for every symbol, and complex AWGN from `genNoise`. The receiver knows `h` and compensates with `r = y ./ h`
+before calling `demapper` (convention 4). Supported schemes: BPSK, QPSK, 16QAM.
+
+| Function | What it does |
+|---|---|
+| `simBER_rayleigh(modType, EbNo_dB, N)` | Simulated BER over Rayleigh fading with channel inversion. Returns one value per Eb/No |
+| `theoryBER_rayleigh(modType, EbNo_dB)` | Theoretical BER: exact for BPSK and QPSK, tight Gray-coded approximation for 16QAM |
+| `plotBER_rayleigh(modList, EbNo_dB, N)` | BER vs Eb/No: simulation (markers), Rayleigh theory (dashed), AWGN theory (dotted). `modList` is a cell array or one name |
+| `main_part2` | Runs everything required in the Part 2 PDF and saves the figures |
+
+`main_part2` needs `mapper`, `demapper`, `genNoise` and `theoryBER` (all in the same folder).
+
+```matlab
+plotBER_rayleigh({'BPSK','QPSK','16QAM'}, 0:2:30, 2e6);   % all three schemes
+```
+
+### Figures produced by `main_part2`
+
+| File | Content |
+|---|---|
+| `ber_rayleigh_bpsk.png` | BPSK BER over Rayleigh fading with theory |
+| `ber_rayleigh_all.png` | BPSK, QPSK and 16QAM BER over Rayleigh fading with theory |
+
+---
+
+## 6. Testing
+
+`test_modem.m` sends random bits through `mapper` and then `demapper` with **no noise** and checks:
 
 - the bits come back unchanged (`loopback OK = 1`),
 - the `Eb` returned by `mapper` equals the measured energy per bit (1, 1, 0.333, 2.5, 1 for BPSK, QPSK, 8PSK, 16QAM, BFSK).
 
-Run it after **every** change to `common/`.
+Run it after **every** change to the modem files (`mapper.m`, `demapper.m`, `genNoise.m`, `bitsPerSymbol.m`).
 
-## 9. Adding a new modulation
+## 7. Adding a new modulation
 
 1. Add a `case` to `mapper.m` (symbols and `Eb`).
 2. Add the matching `case` to `demapper.m`.
 3. Add it to `bitsPerSymbol.m`.
-4. Add its theory formula to `part1/theoryBER.m` if it applies to AWGN.
+4. Add its theory formula to `theoryBER.m` if it applies to AWGN.
 5. Add it to the list in `test_modem.m` and run the test.
 
-## 10. Common problems
+## 8. Common problems
 
 | Symptom | Likely cause |
 |---|---|
 | BER stays near 0.5 | Wrong `No` (check convention 2) or `demapper` got symbols that were not compensated (convention 4) |
 | Curve shifted left or right of theory | `Eb` hard-coded instead of taken from `mapper`, or a dB/linear mix-up |
 | Error about `reshape` | Number of bits is not a multiple of the bits per symbol |
-| "Undefined function mapper" | Missing `addpath('../common')` or MATLAB is open in the wrong folder |
+| "Undefined function mapper" | MATLAB's current folder is not the project folder |
 | Points missing at high Eb/No | Zero errors cannot be drawn on a log axis. Increase the number of bits |
 | Memory error in 8PSK | Reduce the number of bits `N` (the demapper builds an 8 × N distance matrix) |
 
