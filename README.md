@@ -7,6 +7,7 @@
 | 1 | Single-carrier modulation over AWGN: BPSK, QPSK, 8PSK, 16QAM, BFSK (BER, constellations, PSD) | Ahmed Hassan |
 | 2 | BPSK, QPSK and 16QAM over a Rayleigh flat-fading channel | Amin Mohammed |
 | 3 | OFDM (256-point IFFT, coding, interleaver, two fading channels) | *(name)* |
+| 4 | Channel coding over AWGN: BPSK + Hamming (7,4) and (15,11), 16QAM and QPSK + BCH (255,131) | Amin Mohammed |
 
 
 ---
@@ -23,6 +24,9 @@ main_part1                      % makes the figures and saves them as PNG files
 
 % 4) Run all of Part 2:
 main_part2                      % BER over Rayleigh fading, saved as PNG files
+
+% 5) Run all of Part 4 (needs the Communications Toolbox):
+main_part4                      % coded BER curves, saved as PNG files
 ```
 
 All files are in one folder, so no `addpath` is needed. Keep any new script in the same folder as the modem files.
@@ -186,6 +190,54 @@ plotBER_rayleigh({'BPSK','QPSK','16QAM'}, 0:2:30, 2e6);   % all three schemes
 |---|---|
 | `ber_rayleigh_bpsk.png` | BPSK BER over Rayleigh fading with theory |
 | `ber_rayleigh_all.png` | BPSK, QPSK and 16QAM BER over Rayleigh fading with theory |
+
+---
+
+## 5c. Part 4 functions (channel coding)
+
+Chain: info bits -> `encode` / `bchenc` -> `mapper` -> AWGN -> `demapper` (hard decisions) -> `decode` / `bchdec` -> BER.
+Eb/No is the energy per **information** bit (convention 5): the mapper's `Eb` is per *coded* bit, so
+`No = Eb / (R * EbNo)` with `R = k/n`. A code is described by a struct with fields `type` (`'hamming'` or `'bch'`), `n`, `k`, `t`.
+Needs the Communications Toolbox (`encode`, `decode`, `bchenc`, `bchdec`, `gf`).
+
+| Function | What it does |
+|---|---|
+| `simBER_coded(modType, code, EbNo_dB, nBlocks)` | Simulated BER with a block code. `nBlocks` is the number of codewords per point |
+| `theoryBER_coded(code, modType, EbNo_dB)` | Approximate post-decoding BER (hard decision, independent channel bit errors) |
+| `plotBER_coded(runs, EbNo_dB, ttl)` | Coded simulation (markers), coded theory (dashed), uncoded theory (black). `runs` is a struct array with fields `name, mod, code, nBlocks` |
+| `main_part4` | Prints the minimum distance of the Hamming codes and saves the three figures below |
+
+The BCH decoder is slow. For a quick test lower `nInfo` and `nBlocksB` at the top of `main_part4.m`.
+
+| File | Content |
+|---|---|
+| `ber_hamming74.png` | BPSK with Hamming (7,4) vs uncoded BPSK |
+| `ber_hamming1511.png` | BPSK with Hamming (15,11) vs uncoded BPSK |
+| `ber_bch255131.png` | 16QAM and QPSK with BCH (255,131) vs uncoded |
+
+### Results (read from the figures; the full run took about 6 minutes)
+
+Eb/No is per information bit. "Crossover" is the Eb/No above which the coded system beats the uncoded one with the same modulation.
+
+| System | Crossover | BER at 8 dB, coded vs uncoded | Coding gain |
+|---|---|---|---|
+| BPSK + Hamming (7,4) | about 6 dB | 1.1e-4 vs 1.9e-4 | about 0.5 dB at BER 1e-5 |
+| BPSK + Hamming (15,11) | about 4 dB | 2.8e-5 vs 1.9e-4 | about 1 dB at BER 1e-5 |
+| QPSK + BCH (255,131) | about 3.5 dB | well below 1e-6 (at 5 dB: 1.2e-4 vs 6e-3) | about 3 dB at BER 1e-4 |
+| 16QAM + BCH (255,131) | about 6.7 dB | 3.7e-4 vs 9e-3 | about 4 dB at BER 1e-4 |
+
+The simulation markers follow the theory curves. The theory is an approximation (hard decisions, independent bit errors), so points with only a few errors, such as the last marker of each curve, differ slightly from it.
+
+### Answers to the Part 4 questions
+
+**(a) Minimum distance of the (7,4) Hamming code.** `main_part4` finds it by listing every non-zero codeword and taking the smallest weight: `dmin = 3`. The same holds for (15,11) and for every Hamming code. A code with `dmin = 3` corrects 1 error or detects 2. (For comparison, the BCH (255,131) code has t = 18, so `dmin >= 2t+1 = 37`.)
+
+**(b) Is the (7,4) code recommended for a lower BER with the same energy, ignoring transmit time?** Only marginally. The code has rate 4/7, so each transmitted bit gets only 57 % of the energy (-2.4 dB). That raises the raw channel error rate, and correcting a single error per block is not enough to make up for it below about 6 dB, where the coded curve is *worse* than uncoded. Above 6 dB it is better, but the gain is small: about 0.5 dB at BER 1e-5, and at 8 dB the BER drops only from 1.9e-4 to 1.1e-4. It also needs 7/4 = 1.75 times as many transmitted bits. It is worth using only when the system works above about 6 dB and every fraction of a dB matters.
+
+**(c) Is the (15,11) code recommended?** Yes, more clearly than (7,4). Its crossover is lower (about 4 dB) and its gain is larger: about 1 dB at BER 1e-5, and at 8 dB the BER drops from 1.9e-4 to 2.8e-5 (about 7 times lower). It has the same `dmin = 3`, but its rate is higher (11/15, so only a -1.35 dB energy penalty) and it needs only 15/11 = 1.36 times the transmit time. Below about 4 dB it is still worse than uncoded.
+
+**16QAM vs QPSK with the (255,131) BCH code.** Both curves fall very steeply once the code can correct most errors, but QPSK gets there about 3 dB earlier (BER 1e-3 at about 4.6 dB for QPSK and about 7.7 dB for 16QAM). The reason is the energy margin: 16QAM points are closer together for the same energy per bit. In exchange, 16QAM sends 4 coded bits per symbol instead of 2, so it needs half the symbols (time or bandwidth) for the same message. A fair comparison at the same throughput is coded 16QAM against *uncoded* QPSK: both carry about 2 information bits per symbol (4 x 131/255 = 2.06), and coded 16QAM beats uncoded QPSK only above about 8 dB. Coding is useful for both, but 16QAM needs a higher operating point to benefit.
+
 
 ---
 
