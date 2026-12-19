@@ -1,0 +1,17 @@
+function [r, n] = channel(s, No)
+% CHANNEL  AWGN channel:  r = s + n
+%   s  : transmitted symbols (any size, real or complex)
+%   No : noise level (linear). Get it from the wanted Eb/No with
+%            No = Eb / 10^(EbNo_dB/10)       (Eb is returned by mapper)
+%   r  : received symbols
+%   n  : the noise that was added (useful when two systems must see the same noise)
+%
+%   The noise is complex: the real and imaginary parts are independent,
+%   zero-mean Gaussian, each with variance No/2.
+%
+%   Other parts of the project can reuse it after their own channel, e.g.
+%       r = channel(h.*s, No);        % fading first, then AWGN
+
+    n = sqrt(No/2) * (randn(size(s)) + 1j*randn(size(s)));
+    r = s + n;
+end
