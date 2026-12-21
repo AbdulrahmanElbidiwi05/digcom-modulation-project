@@ -174,7 +174,7 @@ before calling `demapper` (convention 4). Supported schemes: BPSK, QPSK, 16QAM.
 | Function | What it does |
 |---|---|
 | `simBER_rayleigh(modType, EbNo_dB, N)` | Simulated BER over Rayleigh fading with channel inversion. Returns one value per Eb/No |
-| `theoryBER_rayleigh(modType, EbNo_dB)` | Theoretical BER: exact for BPSK and QPSK, tight Gray-coded approximation for 16QAM |
+| `theoryBER_rayleigh(modType, EbNo_dB)` | Theoretical BER over Rayleigh fading, exact for BPSK, QPSK and Gray 16QAM (for 16QAM the nearest-neighbour term alone is 5 to 13 % too low under fading, so all three erfc terms are used) |
 | `plotBER_rayleigh(modList, EbNo_dB, N)` | BER vs Eb/No: simulation (markers), Rayleigh theory (dashed), AWGN theory (dotted). `modList` is a cell array or one name |
 | `main_part2` | Runs everything required in the Part 2 PDF and saves the figures |
 
