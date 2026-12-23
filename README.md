@@ -1,44 +1,68 @@
-# Digital Communications - Modulation Project, Part 1
+# Digital Communications - Modulation & OFDM Project (MATLAB)
 
-Baseband simulation of a single-carrier system (Mapper -> AWGN -> Demapper -> BER)
-for BPSK, QPSK, 8PSK, 16QAM and BFSK. Cairo University, Faculty of Engineering,
-Electronics and Communications Dept., 3rd year. **Due: 14 Dec 2026, 11:59 PM.**
+Baseband simulation of single-carrier modulation schemes (Part 1: AWGN, Part 2: Rayleigh flat fading) and a 256-subcarrier OFDM system (Part 3: Flat & Frequency-Selective Rayleigh fading with optional repetition coding and block interleaving).
 
-## Team and ownership
-| Member | Folder | Scope |
-|---|---|---|
-| Member 1 (name) | `bpsk_qpsk/`, `rayleigh/*qpsk*` | Part 1: BPSK, QPSK (Fig. 2), QPSK (Fig. 3), comparison. Part 2: QPSK over Rayleigh. Report assembly (Parts 1+2) and printing |
-| Member 2 (name) | `psk8_qam16/`, `rayleigh/*16qam*` | Part 1: 8PSK, 16QAM. Part 2: 16QAM over Rayleigh (+ theory) |
-| Member 3 (name) | `bfsk/`, `rayleigh/*bpsk*` | Part 1: BFSK (basis, baseband, BER, PSD). Part 2: BPSK over Rayleigh + AWGN vs Rayleigh comparison |
+Cairo University, Faculty of Engineering, Electronics and Communications Dept. (3rd Year).
 
-`common/` is shared and read-only for everyone (changes only via PR approved by all three).
+---
 
-## Conventions (the agreement)
-- **Eb = 1.** Every mapper is normalized so `mean(abs(s).^2) = k` (bits per symbol). `sim_generic` asserts this.
-- `N0 = 1/10^(EbN0_dB/10)`, noise `sqrt(N0/2)*(randn + 1j*randn)` (done in `common/add_awgn.m`).
-- `N_BITS = 999996` (divisible by 1, 2, 3, 4), `EbN0_dB = 0:1:10`, `rng(2026)` - see `common/config.m`.
-- Labeling follows Figure 2 / Figure 3 of the project PDF exactly.
-- Interface (per scheme):
-  ```matlab
-  ber    = sim_xxx(bits, EbN0_dB);     % simulated BER, same length as EbN0_dB
-  ber_th = theory_xxx(EbN0_dB);        % theoretical BER / tight bound
-  ```
-- Reference implementation: `bpsk_qpsk/sim_bpsk.m` (+ `map_bpsk`, `demap_bpsk`, `theory_bpsk`). Copy the pattern.
-- Stubs return `NaN` with a warning until implemented, so `main.m` always runs.
-- **Part 2 (Rayleigh):** `common/rayleigh_channel.m` + `common/sim_rayleigh.m`. New h = (hr + j hi), each N(0,1/2), for every symbol; receiver divides `y./h` (h known). Sweep: `cfg.EbN0_ray_dB = 0:2:40`. Interface: `sim_xxx_rayleigh(bits, EbN0_dB)`, `theory_xxx_rayleigh(EbN0_dB)`.
-- Keep this repo **private** and never share code/report with other groups (similar reports = zero for both).
-- Plotting: use `plot_ber` (semilogy, markers = simulation, dashed = theory).
+## Repository Structure
 
-## Run
-In MATLAB, from the repo root: `main` (figures are saved to `results/`).
+### Root Directory — Parts 1 & 2 (Single-Carrier Modulation)
+| File(s) | Description |
+|---|---|
+| `main.m` | Entry point for Parts 1 & 2; runs all AWGN and Rayleigh simulations and saves figures to `results/` |
+| `config.m` | Shared parameters (`N_BITS = 999996`, `EbN0_dB = 0:1:10`, `EbN0_ray_dB = 0:2:40`, `seed = 2026`, plot colors) |
+| `gen_bits.m`, `calc_ber.m`, `qfn.m`, `plot_ber.m` | Bit generation, BER calculation, Q-function helper, and semilogy plotting |
+| `add_awgn.m`, `rayleigh_channel.m` | Complex AWGN (`N0/2` per dimension) and flat Rayleigh fading (`h ~ CN(0,1)`) channel models |
+| `map_bpsk.m`, `demap_bpsk.m` | BPSK mapper and demapper |
+| `sim_generic.m`, `sim_rayleigh.m` | Generic single-carrier AWGN and Rayleigh simulation runners |
+| `sim_bpsk.m`, `sim_qpsk.m`, `sim_qpsk_fig3.m`, `sim_8psk.m`, `sim_16qam.m`, `sim_bfsk.m` | Part 1 AWGN BER simulations |
+| `theory_bpsk.m`, `theory_qpsk.m`, `theory_8psk.m`, `theory_16qam.m`, `theory_bfsk.m` | Part 1 theoretical BER expressions |
+| `psd_bfsk.m` | Power spectral density plot for BFSK |
+| `sim_bpsk_rayleigh.m`, `sim_qpsk_rayleigh.m`, `sim_16qam_rayleigh.m` | Part 2 Rayleigh flat-fading BER simulations |
+| `theory_bpsk_rayleigh.m`, `theory_qpsk_rayleigh.m`, `theory_16qam_rayleigh.m` | Part 2 theoretical Rayleigh BER expressions |
+| `bfsk_ber.png`, `bfsk_constellation.png`, `bfsk_psd.png`, `BFSK_Section.docx` | BFSK figures and report section |
 
-## Git workflow
-1. `git pull` on `main`, then branch: `git checkout -b m1/qpsk` (`m2/...`, `m3/...`).
-2. Commit small, push the branch, open a Pull Request using the template.
-3. A teammate (not the author) reviews, then merges. `main` must always run.
-4. Never edit another member's folder without telling them; `common/` changes need all 3 approvals.
+### `part3_ofdm/` — Part 3 (OFDM System Simulation)
+Full baseband OFDM chain:
+`info bits -> [repetition encoder -> block interleaver] -> mapper -> 256-pt IFFT + CP -> channel -> CP removal + FFT -> 1-tap ZF equalizer -> demapper -> [block deinterleaver -> repetition decoder]`
 
-## Report
-Each member writes their section in `report/` (explanation, figure, comment; 1-2 pages).
-Member 1 merges them. Hold a 20-minute walkthrough before submission: every member must be
-able to explain every part.
+| File(s) | Description |
+|---|---|
+| `ofdm_main.m` | Entry point for Part 3; simulates BPSK, QPSK, and 16QAM across 4 cases (`flat`/`freqsel` × `uncoded`/`coded`), plots vs theory, and saves figures to `part3_ofdm/results/` |
+| `ofdm_config.m`, `ofdm_params.m` | Shared OFDM settings (`N = 256`, `Ncp = 64`, `rep = 5`, `nSym = 2000`, `EbN0_dB = 0:2:30`, `seed = 2026`) and per-modulation parameters |
+| `ofdm_sim.m` | Full OFDM Monte Carlo simulation for one modulation, channel type (`'awgn'`, `'flat'`, `'freqsel'`), coding flag, and optional interleaver bypass |
+| `ofdm_tx.m`, `ofdm_rx.m` | `N`-point `ifft` + cyclic prefix insertion, and cyclic prefix removal + `fft` |
+| `ofdm_channel.m`, `ofdm_equalize.m` | AWGN, flat Rayleigh, and frequency-selective Rayleigh channel models + noise (`N0/N` per time sample), and 1-tap zero-forcing equalizer (`Y ./ H`) |
+| `ofdm_map.m`, `ofdm_demap.m` | Gray-coded BPSK, QPSK, and 16QAM mappers/demappers normalized to `Ec = 1` per coded bit |
+| `rep_encode.m`, `rep_decode.m` | Rate-1/5 repetition encoder (with zero-padding to `Ncoded`) and hard-decision majority-vote decoder |
+| `block_interleave.m`, `block_deinterleave.m` | Row-in / column-out block interleaver (`16x16` BPSK, `32x16` QPSK, `32x32` 16QAM) and inverse |
+| `theory_ofdm.m` | Theoretical BER for uncoded, hard-decision coded, and soft-decision MRC OFDM cases |
+| `test_ofdm.m` | Staged self-check suite (`test_ofdm` or `test_ofdm(1:9)`) |
+| `bitsPerSymbol.m`, `mapper.m`, `demapper.m`, `genNoise.m`, `simBER_rayleigh.m` | Single-carrier Rayleigh helper functions |
+| `results/` | Generated OFDM BER plots (`ofdm_bpsk.png`, `ofdm_qpsk.png`, `ofdm_16qam.png`, `fig2_channel_gains.png`) |
+
+---
+
+## How to Run
+
+### Parts 1 & 2 (Single-Carrier)
+In MATLAB, from the repository root:
+```matlab
+main
+```
+Figures are saved to `results/`.
+
+### Part 3 (OFDM)
+In MATLAB, from `part3_ofdm/` (or with `part3_ofdm/` on the MATLAB path):
+```matlab
+test_ofdm      % run staged verification tests (stages 1-9)
+ofdm_main      % run full OFDM simulations and save plots to part3_ofdm/results/
+```
+
+---
+
+## Conventions
+- **Bit energy normalization:** `Eb = 1` for uncoded single-carrier schemes (`mean(abs(s).^2) = k` bits/symbol). In coded OFDM (`rate = 1/5`), `Ec = 1` per coded bit so `Eb = 5 * Ec` per information bit (`N0 = 5 / 10^(EbN0_dB/10)`).
+- **Channel & noise:** Complex Rayleigh fading `h = hr + j*hi` with `hr, hi ~ N(0, 1/2)` (`E[|h|^2] = 1`). Perfect CSI at the receiver.
